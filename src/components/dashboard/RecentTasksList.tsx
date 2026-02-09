@@ -11,51 +11,20 @@ interface Task {
   assigneeInitials: string;
   priority: "high" | "medium" | "low";
   dueTime: string;
-  status: "pending" | "in-progress" | "completed";
+  status: "pending" | "in-progress" | "completed" | "overdue";
 }
 
-const recentTasks: Task[] = [
-  {
-    id: "1",
-    title: "HVAC Filter Replacement",
-    location: "Building A - Floor 3",
-    assignee: "John Doe",
-    assigneeInitials: "JD",
-    priority: "high",
-    dueTime: "2:00 PM",
-    status: "in-progress",
-  },
-  {
-    id: "2",
-    title: "Office Deep Cleaning",
-    location: "Building B - Main Hall",
-    assignee: "Sarah Miller",
-    assigneeInitials: "SM",
-    priority: "medium",
-    dueTime: "4:00 PM",
-    status: "pending",
-  },
-  {
-    id: "3",
-    title: "Equipment Inspection",
-    location: "Warehouse C",
-    assignee: "Mike Johnson",
-    assigneeInitials: "MJ",
-    priority: "low",
-    dueTime: "5:30 PM",
-    status: "pending",
-  },
-  {
-    id: "4",
-    title: "Parking Lot Maintenance",
-    location: "Main Parking Area",
-    assignee: "Emily Brown",
-    assigneeInitials: "EB",
-    priority: "high",
-    dueTime: "11:00 AM",
-    status: "completed",
-  },
-];
+function safeReadArray<T>(key: string): T[] {
+  const saved = localStorage.getItem(key);
+  if (!saved) return [];
+  try {
+    const parsed = JSON.parse(saved) as unknown;
+    if (Array.isArray(parsed)) return parsed as T[];
+  } catch {
+    // ignore
+  }
+  return [];
+}
 
 const priorityClasses = {
   high: "priority-high",
@@ -67,9 +36,18 @@ const statusClasses = {
   pending: "bg-muted text-muted-foreground",
   "in-progress": "bg-info/10 text-info",
   completed: "bg-success/10 text-success",
+  overdue: "bg-destructive/10 text-destructive",
 };
 
 export function RecentTasksList() {
+  const recentTasks = safeReadArray<Task>("tasks")
+    .slice(0, 6)
+    .map((t) => ({
+      ...t,
+      dueTime: t.dueTime || "—",
+      assigneeInitials: t.assigneeInitials || "—",
+    }));
+
   return (
     <Card className="shadow-soft">
       <CardHeader className="flex flex-row items-center justify-between">
@@ -79,7 +57,9 @@ export function RecentTasksList() {
         </a>
       </CardHeader>
       <CardContent className="space-y-4">
-        {recentTasks.map((task) => (
+        {recentTasks.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No tasks found.</p>
+        ) : recentTasks.map((task) => (
           <div
             key={task.id}
             className="flex items-center gap-4 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"

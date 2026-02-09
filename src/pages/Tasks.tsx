@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminLayout } from "@/components/layout/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,11 @@ interface Task {
   dueDate: string;
   dueTime: string;
   createdAt: string;
+  attachmentFileName?: string;
+  attachmentNote?: string;
 }
+
+const TASKS_STORAGE_KEY = "tasks";
 
 const tasks: Task[] = [
   {
@@ -160,7 +164,17 @@ const Tasks = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
-  const [tasksList, setTasksList] = useState<Task[]>(tasks);
+  const [tasksList, setTasksList] = useState<Task[]>(() => {
+    const saved = localStorage.getItem(TASKS_STORAGE_KEY);
+    if (!saved) return tasks;
+    try {
+      const parsed = JSON.parse(saved) as unknown;
+      if (Array.isArray(parsed)) return parsed as Task[];
+    } catch {
+      // ignore
+    }
+    return tasks;
+  });
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [viewDetailsOpen, setViewDetailsOpen] = useState(false);
@@ -176,6 +190,8 @@ const Tasks = () => {
     status: "pending" as Task["status"],
     dueDate: "",
     dueTime: "",
+    attachmentFileName: "",
+    attachmentNote: "",
   });
   const [formData, setFormData] = useState({
     title: "",
@@ -186,7 +202,13 @@ const Tasks = () => {
     status: "pending" as Task["status"],
     dueDate: "",
     dueTime: "",
+    attachmentFileName: "",
+    attachmentNote: "",
   });
+
+  useEffect(() => {
+    localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(tasksList));
+  }, [tasksList]);
 
   const handleCreateTask = () => {
     if (formData.title && formData.assignee && formData.dueDate) {
@@ -207,6 +229,8 @@ const Tasks = () => {
         dueDate: formData.dueDate,
         dueTime: formData.dueTime,
         createdAt: new Date().toISOString().split("T")[0],
+        attachmentFileName: formData.attachmentFileName || "",
+        attachmentNote: formData.attachmentNote || "",
       };
 
       setTasksList((prev) => [newTask, ...prev]);
@@ -220,6 +244,8 @@ const Tasks = () => {
         status: "pending",
         dueDate: "",
         dueTime: "",
+        attachmentFileName: "",
+        attachmentNote: "",
       });
     }
   };
@@ -240,6 +266,8 @@ const Tasks = () => {
       status: task.status,
       dueDate: task.dueDate,
       dueTime: task.dueTime,
+      attachmentFileName: task.attachmentFileName || "",
+      attachmentNote: task.attachmentNote || "",
     });
     setEditTaskOpen(true);
   };
@@ -270,6 +298,8 @@ const Tasks = () => {
                 status: editFormData.status,
                 dueDate: editFormData.dueDate,
                 dueTime: editFormData.dueTime,
+                attachmentFileName: editFormData.attachmentFileName || "",
+                attachmentNote: editFormData.attachmentNote || "",
               }
             : t
         )
@@ -443,6 +473,29 @@ const Tasks = () => {
                     onChange={(e) => setFormData({ ...formData, dueTime: e.target.value })}
                     className="w-full rounded-md border px-3 py-2"
                   />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Attachment File Name</label>
+                    <input
+                      type="text"
+                      value={formData.attachmentFileName}
+                      onChange={(e) => setFormData({ ...formData, attachmentFileName: e.target.value })}
+                      placeholder="e.g., photo.jpg"
+                      className="w-full rounded-md border px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Attachment Note</label>
+                    <input
+                      type="text"
+                      value={formData.attachmentNote}
+                      onChange={(e) => setFormData({ ...formData, attachmentNote: e.target.value })}
+                      placeholder="e.g., before/after photo"
+                      className="w-full rounded-md border px-3 py-2"
+                    />
+                  </div>
                 </div>
               </form>
 
@@ -638,6 +691,17 @@ const Tasks = () => {
                     {selectedTask.location}
                   </div>
                 </div>
+                <div className="col-span-2">
+                  <label className="text-sm font-medium">Attachment</label>
+                  <div className="mt-1 space-y-1">
+                    <p className="text-sm text-muted-foreground">
+                      {selectedTask.attachmentFileName ? selectedTask.attachmentFileName : "—"}
+                    </p>
+                    {selectedTask.attachmentNote ? (
+                      <p className="text-sm text-muted-foreground">{selectedTask.attachmentNote}</p>
+                    ) : null}
+                  </div>
+                </div>
                 <div>
                   <label className="text-sm font-medium">Assignee</label>
                   <div className="flex items-center gap-2 mt-1">
@@ -782,6 +846,29 @@ const Tasks = () => {
                   onChange={(e) => setEditFormData({ ...editFormData, dueTime: e.target.value })}
                   className="w-full rounded-md border px-3 py-2"
                 />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Attachment File Name</label>
+                  <input
+                    type="text"
+                    value={editFormData.attachmentFileName}
+                    onChange={(e) =>
+                      setEditFormData({ ...editFormData, attachmentFileName: e.target.value })
+                    }
+                    className="w-full rounded-md border px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Attachment Note</label>
+                  <input
+                    type="text"
+                    value={editFormData.attachmentNote}
+                    onChange={(e) => setEditFormData({ ...editFormData, attachmentNote: e.target.value })}
+                    className="w-full rounded-md border px-3 py-2"
+                  />
+                </div>
               </div>
             </form>
           )}

@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { getAuthState } from "@/lib/auth";
 import Dashboard from "./pages/Dashboard";
 import Tasks from "./pages/Tasks";
 import Employees from "./pages/Employees";
@@ -22,23 +23,10 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
-const AUTH_STORAGE_KEY = "taskflow_auth";
-
-function isAuthenticated() {
-  const saved = localStorage.getItem(AUTH_STORAGE_KEY);
-  if (!saved) return false;
-  try {
-    const parsed = JSON.parse(saved) as { isAuthenticated?: boolean };
-    return Boolean(parsed?.isAuthenticated);
-  } catch {
-    return false;
-  }
-}
-
 function RequireAuth({ children }: { children: JSX.Element }) {
   const location = useLocation();
 
-  if (!isAuthenticated()) {
+  if (!getAuthState().isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 

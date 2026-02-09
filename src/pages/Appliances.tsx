@@ -45,6 +45,7 @@ interface Appliance {
   purchaseDate: string;
   warrantyUntil: string;
   status: "active" | "inactive";
+  tagPhotoFileName?: string;
 }
 
 const APPLIANCES_STORAGE_KEY = "appliances";
@@ -58,6 +59,7 @@ const seedAppliances: Appliance[] = [
     purchaseDate: "2023-02-10",
     warrantyUntil: "2025-02-10",
     status: "active",
+    tagPhotoFileName: "tag_app_001.jpg",
   },
   {
     id: "APP-002",
@@ -67,6 +69,7 @@ const seedAppliances: Appliance[] = [
     purchaseDate: "2022-05-01",
     warrantyUntil: "2026-05-01",
     status: "active",
+    tagPhotoFileName: "hvac_tag.png",
   },
   {
     id: "APP-003",
@@ -76,6 +79,7 @@ const seedAppliances: Appliance[] = [
     purchaseDate: "2020-09-15",
     warrantyUntil: "2023-09-15",
     status: "inactive",
+    tagPhotoFileName: "",
   },
 ];
 
@@ -116,6 +120,7 @@ export default function Appliances() {
     purchaseDate: "",
     warrantyUntil: "",
     status: "active" as Appliance["status"],
+    tagPhotoFileName: "",
   });
 
   const [editFormData, setEditFormData] = useState({
@@ -125,6 +130,7 @@ export default function Appliances() {
     purchaseDate: "",
     warrantyUntil: "",
     status: "active" as Appliance["status"],
+    tagPhotoFileName: "",
   });
 
   useEffect(() => {
@@ -153,6 +159,7 @@ export default function Appliances() {
       purchaseDate: formData.purchaseDate,
       warrantyUntil: formData.warrantyUntil,
       status: formData.status,
+      tagPhotoFileName: formData.tagPhotoFileName || "",
     };
     setAppliancesList((prev) => [next, ...prev]);
     setAddOpen(false);
@@ -163,6 +170,7 @@ export default function Appliances() {
       purchaseDate: "",
       warrantyUntil: "",
       status: "active",
+      tagPhotoFileName: "",
     });
   };
 
@@ -180,6 +188,7 @@ export default function Appliances() {
       purchaseDate: a.purchaseDate,
       warrantyUntil: a.warrantyUntil,
       status: a.status,
+      tagPhotoFileName: a.tagPhotoFileName || "",
     });
     setEditOpen(true);
   };
@@ -199,6 +208,7 @@ export default function Appliances() {
               purchaseDate: editFormData.purchaseDate,
               warrantyUntil: editFormData.warrantyUntil,
               status: editFormData.status,
+              tagPhotoFileName: editFormData.tagPhotoFileName || "",
             }
       )
     );
@@ -272,6 +282,16 @@ export default function Appliances() {
                       required
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-1">Tag Photo (File Name)</label>
+                  <input
+                    value={formData.tagPhotoFileName}
+                    onChange={(e) => setFormData({ ...formData, tagPhotoFileName: e.target.value })}
+                    className="w-full rounded-md border px-3 py-2"
+                    placeholder="e.g., tag_photo.jpg"
+                  />
                 </div>
 
                 <div className="grid grid-cols-3 gap-4">
@@ -469,6 +489,12 @@ export default function Appliances() {
                   <label className="text-sm font-medium">Warranty Until</label>
                   <p className="mt-1 text-sm text-muted-foreground">{selected.warrantyUntil || "—"}</p>
                 </div>
+                <div className="col-span-2">
+                  <label className="text-sm font-medium">Tag Photo (File)</label>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {selected.tagPhotoFileName ? selected.tagPhotoFileName : "—"}
+                  </p>
+                </div>
               </div>
             </div>
           )}
@@ -505,6 +531,17 @@ export default function Appliances() {
                     required
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Tag Photo (File Name)</label>
+                <input
+                  value={editFormData.tagPhotoFileName}
+                  onChange={(e) =>
+                    setEditFormData({ ...editFormData, tagPhotoFileName: e.target.value })
+                  }
+                  className="w-full rounded-md border px-3 py-2"
+                />
               </div>
 
               <div className="grid grid-cols-3 gap-4">

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminLayout } from "@/components/layout/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -115,10 +115,24 @@ const statusClasses = {
   pending: "bg-warning/10 text-warning",
 };
 
+const USERS_STORAGE_KEY = "users";
+
+function safeReadUsers(): User[] {
+  const saved = localStorage.getItem(USERS_STORAGE_KEY);
+  if (!saved) return initialUsers;
+  try {
+    const parsed = JSON.parse(saved) as unknown;
+    if (Array.isArray(parsed)) return parsed as User[];
+  } catch {
+    // ignore
+  }
+  return initialUsers;
+}
+
 const Users = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
-  const [users, setUsers] = useState<User[]>(initialUsers);
+  const [users, setUsers] = useState<User[]>(() => safeReadUsers());
   const [open, setOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [viewDetailsOpen, setViewDetailsOpen] = useState(false);
@@ -132,6 +146,10 @@ const Users = () => {
     role: "employee" as User["role"],
     status: "active" as User["status"],
   });
+
+  useEffect(() => {
+    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+  }, [users]);
 
   type FormValues = {
     name: string;
@@ -192,6 +210,14 @@ const Users = () => {
           ? { ...u, status: "inactive" as const }
           : u
       ));
+      setDeactivateOpen(false);
+      setSelectedUser(null);
+    }
+  };
+
+  const confirmActivate = () => {
+    if (selectedUser) {
+      setUsers(users.map((u) => (u.id === selectedUser.id ? { ...u, status: "active" as const } : u)));
       setDeactivateOpen(false);
       setSelectedUser(null);
     }
@@ -488,7 +514,7 @@ const Users = () => {
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleDeactivate(user)} className="text-destructive">
                               <Trash2 className="mr-2 h-4 w-4" />
-                              Deactivate
+                              {user.status === "inactive" ? "Activate" : "Deactivate"}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -659,9 +685,13 @@ const Users = () => {
       <Dialog open={deactivateOpen} onOpenChange={setDeactivateOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-destructive">Deactivate User</DialogTitle>
+            <DialogTitle className={selectedUser?.status === "inactive" ? "" : "text-destructive"}>
+              {selectedUser?.status === "inactive" ? "Activate User" : "Deactivate User"}
+            </DialogTitle>
             <DialogDescription>
-              Are you sure you want to deactivate {selectedUser?.name}? They will no longer be able to access the system.
+              {selectedUser?.status === "inactive"
+                ? `Activate ${selectedUser?.name}? They will be able to access the system again.`
+                : `Are you sure you want to deactivate ${selectedUser?.name}? They will no longer be able to access the system.`}
             </DialogDescription>
           </DialogHeader>
           {selectedUser && (
@@ -672,9 +702,15 @@ const Users = () => {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeactivateOpen(false)}>Cancel</Button>
-            <Button onClick={confirmDeactivate} variant="destructive">
-              Deactivate
-            </Button>
+            {selectedUser?.status === "inactive" ? (
+              <Button onClick={confirmActivate} className="bg-accent hover:bg-accent/90 text-accent-foreground">
+                Activate
+              </Button>
+            ) : (
+              <Button onClick={confirmDeactivate} variant="destructive">
+                Deactivate
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

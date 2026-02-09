@@ -48,6 +48,8 @@ interface Location {
   address: string;
   city: string;
   type: "commercial" | "residential" | "industrial";
+  businessUnit?: string;
+  notes?: string;
   contactName: string;
   contactPhone: string;
   status: "active" | "inactive";
@@ -61,6 +63,8 @@ const locations: Location[] = [
     address: "123 Main Street",
     city: "New York, NY 10001",
     type: "commercial",
+    businessUnit: "Corporate",
+    notes: "Main HQ. After-hours access requires front desk approval.",
     contactName: "James Wilson",
     contactPhone: "+1 (555) 111-2222",
     status: "active",
@@ -146,6 +150,8 @@ const Locations = () => {
     address: "",
     city: "",
     type: "commercial" as Location["type"],
+    businessUnit: "",
+    notes: "",
     contactName: "",
     contactPhone: "",
     status: "active" as Location["status"],
@@ -157,6 +163,8 @@ const Locations = () => {
     address: "",
     city: "",
     type: "commercial" as Location["type"],
+    businessUnit: "",
+    notes: "",
     contactName: "",
     contactPhone: "",
     status: "active" as Location["status"],
@@ -176,6 +184,8 @@ const Locations = () => {
       address: formData.address,
       city: formData.city,
       type: formData.type,
+      businessUnit: formData.businessUnit || "",
+      notes: formData.notes || "",
       contactName: formData.contactName,
       contactPhone: formData.contactPhone,
       status: formData.status,
@@ -189,6 +199,8 @@ const Locations = () => {
       address: "",
       city: "",
       type: "commercial",
+      businessUnit: "",
+      notes: "",
       contactName: "",
       contactPhone: "",
       status: "active",
@@ -208,6 +220,8 @@ const Locations = () => {
       address: location.address,
       city: location.city,
       type: location.type,
+      businessUnit: location.businessUnit || "",
+      notes: location.notes || "",
       contactName: location.contactName,
       contactPhone: location.contactPhone,
       status: location.status,
@@ -233,6 +247,8 @@ const Locations = () => {
               contactName: editFormData.contactName,
               contactPhone: editFormData.contactPhone,
               status: editFormData.status,
+              businessUnit: editFormData.businessUnit || "",
+              notes: editFormData.notes || "",
               tasksCount: Number.isFinite(editFormData.tasksCount) ? editFormData.tasksCount : 0,
             }
       )
@@ -373,6 +389,25 @@ const Locations = () => {
                       onChange={(e) => setFormData({ ...formData, tasksCount: Number(e.target.value) })}
                       className="w-full rounded-md border px-3 py-2"
                       min={0}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Business Unit</label>
+                    <Input
+                      value={formData.businessUnit}
+                      onChange={(e) => setFormData({ ...formData, businessUnit: e.target.value })}
+                      placeholder="e.g., Corporate"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Location Notes</label>
+                    <Input
+                      value={formData.notes}
+                      onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                      placeholder="Short notes"
                     />
                   </div>
                 </div>
@@ -642,6 +677,14 @@ const Locations = () => {
                   <label className="text-sm font-medium">Phone</label>
                   <p className="mt-1 text-sm text-muted-foreground">{selectedLocation.contactPhone || "—"}</p>
                 </div>
+                <div>
+                  <label className="text-sm font-medium">Business Unit</label>
+                  <p className="mt-1 text-sm text-muted-foreground">{selectedLocation.businessUnit || "—"}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Notes</label>
+                  <p className="mt-1 text-sm text-muted-foreground">{selectedLocation.notes || "—"}</p>
+                </div>
               </div>
             </div>
           )}
@@ -729,6 +772,23 @@ const Locations = () => {
                     onChange={(e) => setEditFormData({ ...editFormData, tasksCount: Number(e.target.value) })}
                     className="w-full rounded-md border px-3 py-2"
                     min={0}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Business Unit</label>
+                  <Input
+                    value={editFormData.businessUnit}
+                    onChange={(e) => setEditFormData({ ...editFormData, businessUnit: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Location Notes</label>
+                  <Input
+                    value={editFormData.notes}
+                    onChange={(e) => setEditFormData({ ...editFormData, notes: e.target.value })}
                   />
                 </div>
               </div>

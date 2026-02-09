@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { clearAuthState } from "@/lib/auth";
 import {
   LayoutDashboard,
   Users,
@@ -28,7 +29,7 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
-const menuItems = [
+const menuItems: { icon: any; label: string; path: string }[] = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/" },
   { icon: Users, label: "User Management", path: "/users" },
   { icon: CheckSquare, label: "Task Management", path: "/tasks" },
@@ -44,11 +45,9 @@ const menuItems = [
   { icon: BarChart3, label: "Reports", path: "/reports" },
 ];
 
-const bottomItems = [
+const bottomItems: { icon: any; label: string; path: string }[] = [
   { icon: Settings, label: "Settings", path: "/settings" },
 ];
-
-const AUTH_STORAGE_KEY = "taskflow_auth";
 
 export function Sidebar({ collapsed, onToggle, open = false, onClose }: SidebarProps) {
   const location = useLocation();
@@ -129,18 +128,18 @@ export function Sidebar({ collapsed, onToggle, open = false, onClose }: SidebarP
       {/* Main Navigation */}
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
         {menuItems.map((item) => (
-          <NavItem key={item.path} {...item} />
+          <NavItem key={item.path} icon={item.icon} label={item.label} path={item.path} />
         ))}
       </nav>
 
       {/* Bottom Navigation */}
       <div className="p-3 space-y-1 border-t border-sidebar-border">
         {bottomItems.map((item) => (
-          <NavItem key={item.path} {...item} />
+          <NavItem key={item.path} icon={item.icon} label={item.label} path={item.path} />
         ))}
         <button
           onClick={() => {
-            localStorage.removeItem(AUTH_STORAGE_KEY);
+            clearAuthState();
             navigate("/login", { replace: true });
           }}
           className="sidebar-item w-full text-destructive hover:bg-destructive/10 hover:text-destructive"

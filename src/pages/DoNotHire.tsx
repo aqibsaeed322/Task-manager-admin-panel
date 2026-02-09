@@ -58,6 +58,7 @@ const statusClasses = {
 
 export default function DoNotHire() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"date_desc" | "date_asc" | "name_asc" | "name_desc" | "status">("date_desc");
   const [addOpen, setAddOpen] = useState(false);
   const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -96,11 +97,21 @@ export default function DoNotHire() {
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((i) => {
+    const base = !q
+      ? items
+      : items.filter((i) => {
       return i.name.toLowerCase().includes(q) || i.reason.toLowerCase().includes(q);
     });
-  }, [items, searchQuery]);
+
+    const sorted = base.slice().sort((a, b) => {
+      if (sortBy === "name_asc") return a.name.localeCompare(b.name);
+      if (sortBy === "name_desc") return b.name.localeCompare(a.name);
+      if (sortBy === "status") return a.status.localeCompare(b.status);
+      if (sortBy === "date_asc") return a.addedAt.localeCompare(b.addedAt);
+      return b.addedAt.localeCompare(a.addedAt);
+    });
+    return sorted;
+  }, [items, searchQuery, sortBy]);
 
   const addItem = () => {
     if (!formData.name || !formData.reason) return;
@@ -246,14 +257,30 @@ export default function DoNotHire() {
 
         <Card className="shadow-soft">
           <CardContent className="pt-6">
-            <div className="relative max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search records..."
-                className="pl-10"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
+            <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+              <div className="relative w-full sm:max-w-md">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search records..."
+                  className="pl-10"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <div className="w-full sm:w-56">
+                <label className="block text-xs text-muted-foreground mb-1">Sort</label>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                  className="w-full rounded-md border px-3 py-2"
+                >
+                  <option value="date_desc">Date (Newest)</option>
+                  <option value="date_asc">Date (Oldest)</option>
+                  <option value="name_asc">Name (A-Z)</option>
+                  <option value="name_desc">Name (Z-A)</option>
+                  <option value="status">Status</option>
+                </select>
+              </div>
             </div>
           </CardContent>
         </Card>

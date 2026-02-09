@@ -31,6 +31,11 @@ interface OnboardingEmployee {
   startDate: string;
   progress: number;
   status: "pending" | "in-progress" | "completed" | "needs-review";
+  approvalStatus: "pending" | "approved" | "rejected";
+  w4FileName?: string;
+  i9FileName?: string;
+  signatureFileName?: string;
+  generatedPdfFileName?: string;
   completedSteps: string[];
   pendingSteps: string[];
 }
@@ -44,6 +49,11 @@ const onboardingEmployees: OnboardingEmployee[] = [
     startDate: "2024-01-20",
     progress: 100,
     status: "completed",
+    approvalStatus: "approved",
+    w4FileName: "w4_onb_001.pdf",
+    i9FileName: "i9_onb_001.pdf",
+    signatureFileName: "signature_onb_001.png",
+    generatedPdfFileName: "onboarding_packet_onb_001.pdf",
     completedSteps: ["Personal Info", "W-4 Form", "I-9 Form", "Direct Deposit", "Handbook"],
     pendingSteps: [],
   },
@@ -55,6 +65,11 @@ const onboardingEmployees: OnboardingEmployee[] = [
     startDate: "2024-01-22",
     progress: 60,
     status: "in-progress",
+    approvalStatus: "pending",
+    w4FileName: "w4_onb_002.pdf",
+    i9FileName: "i9_onb_002.pdf",
+    signatureFileName: "",
+    generatedPdfFileName: "",
     completedSteps: ["Personal Info", "W-4 Form", "I-9 Form"],
     pendingSteps: ["Direct Deposit", "Handbook"],
   },
@@ -66,6 +81,11 @@ const onboardingEmployees: OnboardingEmployee[] = [
     startDate: "2024-01-25",
     progress: 40,
     status: "needs-review",
+    approvalStatus: "pending",
+    w4FileName: "w4_onb_003.pdf",
+    i9FileName: "",
+    signatureFileName: "",
+    generatedPdfFileName: "",
     completedSteps: ["Personal Info", "W-4 Form"],
     pendingSteps: ["I-9 Form", "Direct Deposit", "Handbook"],
   },
@@ -77,6 +97,11 @@ const onboardingEmployees: OnboardingEmployee[] = [
     startDate: "2024-01-28",
     progress: 0,
     status: "pending",
+    approvalStatus: "pending",
+    w4FileName: "",
+    i9FileName: "",
+    signatureFileName: "",
+    generatedPdfFileName: "",
     completedSteps: [],
     pendingSteps: ["Personal Info", "W-4 Form", "I-9 Form", "Direct Deposit", "Handbook"],
   },
@@ -94,6 +119,12 @@ const statusLabels = {
   "in-progress": "In Progress",
   completed: "Completed",
   "needs-review": "Needs Review",
+};
+
+const approvalClasses = {
+  pending: "bg-muted text-muted-foreground",
+  approved: "bg-success/10 text-success",
+  rejected: "bg-destructive/10 text-destructive",
 };
 
 const ONBOARDING_STORAGE_KEY = "onboarding_employees";
@@ -120,6 +151,10 @@ const Onboarding = () => {
     email: "",
     startDate: "",
     status: "pending" as OnboardingEmployee["status"],
+    w4FileName: "",
+    i9FileName: "",
+    signatureFileName: "",
+    generatedPdfFileName: "",
   });
 
   useEffect(() => {
@@ -156,6 +191,11 @@ const Onboarding = () => {
       startDate: formData.startDate,
       progress: isCompleted ? 100 : 0,
       status: formData.status,
+      approvalStatus: "pending",
+      w4FileName: formData.w4FileName || "",
+      i9FileName: formData.i9FileName || "",
+      signatureFileName: formData.signatureFileName || "",
+      generatedPdfFileName: formData.generatedPdfFileName || "",
       completedSteps: isCompleted ? [...allSteps] : [],
       pendingSteps: isCompleted ? [] : isPending ? [...allSteps] : [...allSteps],
     };
@@ -167,7 +207,18 @@ const Onboarding = () => {
       email: "",
       startDate: "",
       status: "pending",
+      w4FileName: "",
+      i9FileName: "",
+      signatureFileName: "",
+      generatedPdfFileName: "",
     });
+  };
+
+  const setApproval = (id: string, approvalStatus: OnboardingEmployee["approvalStatus"]) => {
+    setOnboardingList((prev) =>
+      prev.map((e) => (e.id === id ? { ...e, approvalStatus } : e))
+    );
+    setSelectedEmployee((prev) => (prev && prev.id === id ? { ...prev, approvalStatus } : prev));
   };
 
   const handleViewDetails = (employee: OnboardingEmployee) => {
@@ -246,6 +297,46 @@ const Onboarding = () => {
                       <option value="needs-review">Needs Review</option>
                       <option value="completed">Completed</option>
                     </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">W-4 (File Name)</label>
+                    <Input
+                      value={formData.w4FileName}
+                      onChange={(e) => setFormData({ ...formData, w4FileName: e.target.value })}
+                      placeholder="e.g., w4.pdf"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">I-9 (File Name)</label>
+                    <Input
+                      value={formData.i9FileName}
+                      onChange={(e) => setFormData({ ...formData, i9FileName: e.target.value })}
+                      placeholder="e.g., i9.pdf"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Signature (File Name)</label>
+                    <Input
+                      value={formData.signatureFileName}
+                      onChange={(e) => setFormData({ ...formData, signatureFileName: e.target.value })}
+                      placeholder="e.g., signature.png"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Generated PDF (File Name)</label>
+                    <Input
+                      value={formData.generatedPdfFileName}
+                      onChange={(e) =>
+                        setFormData({ ...formData, generatedPdfFileName: e.target.value })
+                      }
+                      placeholder="e.g., onboarding_packet.pdf"
+                    />
                   </div>
                 </div>
               </form>
@@ -420,9 +511,39 @@ const Onboarding = () => {
                   <Badge className={statusClasses[selectedEmployee.status]} variant="secondary">
                     {statusLabels[selectedEmployee.status]}
                   </Badge>
+                  <Badge className={approvalClasses[selectedEmployee.approvalStatus]} variant="secondary">
+                    {selectedEmployee.approvalStatus}
+                  </Badge>
                 </div>
                 <p className="text-sm text-muted-foreground">{selectedEmployee.email}</p>
                 <p className="text-xs text-muted-foreground mt-1">Start Date: {selectedEmployee.startDate}</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium">W-4 (File)</label>
+                  <p className="mt-1 text-sm text-muted-foreground break-all">
+                    {selectedEmployee.w4FileName ? selectedEmployee.w4FileName : "—"}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium">I-9 (File)</label>
+                  <p className="mt-1 text-sm text-muted-foreground break-all">
+                    {selectedEmployee.i9FileName ? selectedEmployee.i9FileName : "—"}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Signature (File)</label>
+                  <p className="mt-1 text-sm text-muted-foreground break-all">
+                    {selectedEmployee.signatureFileName ? selectedEmployee.signatureFileName : "—"}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Generated PDF (File)</label>
+                  <p className="mt-1 text-sm text-muted-foreground break-all">
+                    {selectedEmployee.generatedPdfFileName ? selectedEmployee.generatedPdfFileName : "—"}
+                  </p>
+                </div>
               </div>
 
               <div>
@@ -471,7 +592,26 @@ const Onboarding = () => {
             </div>
           )}
           <DialogFooter>
-            <Button onClick={() => setViewDetailsOpen(false)}>Close</Button>
+            {selectedEmployee && (
+              <div className="flex flex-col sm:flex-row gap-2 w-full">
+                <Button
+                  variant="outline"
+                  className="w-full sm:w-auto"
+                  onClick={() => setApproval(selectedEmployee.id, "rejected")}
+                >
+                  Reject
+                </Button>
+                <Button
+                  className="w-full sm:w-auto bg-success hover:bg-success/90 text-success-foreground"
+                  onClick={() => setApproval(selectedEmployee.id, "approved")}
+                >
+                  Approve
+                </Button>
+                <Button className="w-full sm:w-auto" onClick={() => setViewDetailsOpen(false)}>
+                  Close
+                </Button>
+              </div>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

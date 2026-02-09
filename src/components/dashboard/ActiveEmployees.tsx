@@ -3,63 +3,33 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Clock } from "lucide-react";
 
-interface Employee {
+interface TimeEntry {
   id: string;
-  name: string;
+  employee: string;
   initials: string;
-  role: string;
+  location: string;
+  date: string;
+  clockIn: string;
+  clockOut: string | null;
   status: "clocked-in" | "clocked-out" | "on-break";
-  clockInTime?: string;
-  location?: string;
 }
 
-const activeEmployees: Employee[] = [
-  {
-    id: "1",
-    name: "John Doe",
-    initials: "JD",
-    role: "Maintenance Technician",
-    status: "clocked-in",
-    clockInTime: "8:30 AM",
-    location: "Building A",
-  },
-  {
-    id: "2",
-    name: "Sarah Miller",
-    initials: "SM",
-    role: "Cleaning Supervisor",
-    status: "clocked-in",
-    clockInTime: "9:00 AM",
-    location: "Building B",
-  },
-  {
-    id: "3",
-    name: "Mike Johnson",
-    initials: "MJ",
-    role: "Field Technician",
-    status: "on-break",
-    clockInTime: "7:45 AM",
-    location: "Warehouse C",
-  },
-  {
-    id: "4",
-    name: "Emily Brown",
-    initials: "EB",
-    role: "Grounds Keeper",
-    status: "clocked-in",
-    clockInTime: "6:00 AM",
-    location: "Outdoor Areas",
-  },
-  {
-    id: "5",
-    name: "Alex Wilson",
-    initials: "AW",
-    role: "Security Guard",
-    status: "clocked-in",
-    clockInTime: "10:00 PM",
-    location: "Main Gate",
-  },
-];
+type EmployeeProfile = {
+  name: string;
+  role?: string;
+};
+
+function safeReadArray<T>(key: string): T[] {
+  const saved = localStorage.getItem(key);
+  if (!saved) return [];
+  try {
+    const parsed = JSON.parse(saved) as unknown;
+    if (Array.isArray(parsed)) return parsed as T[];
+  } catch {
+    // ignore
+  }
+  return [];
+}
 
 const statusClasses = {
   "clocked-in": "bg-success/10 text-success",
@@ -74,6 +44,13 @@ const statusLabels = {
 };
 
 export function ActiveEmployees() {
+  const timeEntries = safeReadArray<TimeEntry>("taskflow_time_entries")
+    .filter((e) => e.status === "clocked-in" || e.status === "on-break")
+    .slice(0, 6);
+
+  const employees = safeReadArray<EmployeeProfile>("employees");
+  const roleByName = new Map(employees.map((e) => [e.name, e.role || ""])) ;
+
   return (
     <Card className="shadow-soft">
       <CardHeader className="flex flex-row items-center justify-between">
@@ -83,7 +60,9 @@ export function ActiveEmployees() {
         </a>
       </CardHeader>
       <CardContent className="space-y-3">
-        {activeEmployees.map((employee) => (
+        {timeEntries.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No active employees found.</p>
+        ) : timeEntries.map((employee) => (
           <div
             key={employee.id}
             className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/30 transition-colors"
@@ -94,17 +73,17 @@ export function ActiveEmployees() {
               </AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm truncate">{employee.name}</p>
-              <p className="text-xs text-muted-foreground truncate">{employee.role}</p>
+              <p className="font-medium text-sm truncate">{employee.employee}</p>
+              <p className="text-xs text-muted-foreground truncate">{roleByName.get(employee.employee) || "—"}</p>
             </div>
             <div className="flex flex-col items-end gap-1">
               <Badge className={statusClasses[employee.status]} variant="secondary">
                 {statusLabels[employee.status]}
               </Badge>
-              {employee.clockInTime && (
+              {employee.clockIn && (
                 <span className="text-xs text-muted-foreground flex items-center gap-1">
                   <Clock className="h-3 w-3" />
-                  {employee.clockInTime}
+                  {employee.clockIn}
                 </span>
               )}
             </div>

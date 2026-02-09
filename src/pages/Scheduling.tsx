@@ -37,6 +37,8 @@ interface ScheduleItem {
   startTime: string;
   endTime: string;
   status: "scheduled" | "completed" | "canceled";
+  plannedTask?: string;
+  reminder?: "none" | "30m" | "1h" | "1d";
 }
 
 const SCHEDULING_STORAGE_KEY = "schedules";
@@ -50,6 +52,8 @@ const seedSchedules: ScheduleItem[] = [
     startTime: "09:00",
     endTime: "17:00",
     status: "scheduled",
+    plannedTask: "HVAC filter replacement",
+    reminder: "1h",
   },
   {
     id: "SCH-002",
@@ -59,6 +63,8 @@ const seedSchedules: ScheduleItem[] = [
     startTime: "10:00",
     endTime: "18:00",
     status: "scheduled",
+    plannedTask: "Inspection - safety equipment",
+    reminder: "30m",
   },
 ];
 
@@ -94,6 +100,8 @@ export default function Scheduling() {
     startTime: "",
     endTime: "",
     status: "scheduled" as ScheduleItem["status"],
+    plannedTask: "",
+    reminder: "none" as NonNullable<ScheduleItem["reminder"]>,
   });
 
   const [editFormData, setEditFormData] = useState({
@@ -103,6 +111,8 @@ export default function Scheduling() {
     startTime: "",
     endTime: "",
     status: "scheduled" as ScheduleItem["status"],
+    plannedTask: "",
+    reminder: "none" as NonNullable<ScheduleItem["reminder"]>,
   });
 
   useEffect(() => {
@@ -131,6 +141,8 @@ export default function Scheduling() {
       startTime: formData.startTime,
       endTime: formData.endTime,
       status: formData.status,
+      plannedTask: formData.plannedTask || "",
+      reminder: formData.reminder,
     };
     setSchedules((prev) => [next, ...prev]);
     setAddOpen(false);
@@ -141,6 +153,8 @@ export default function Scheduling() {
       startTime: "",
       endTime: "",
       status: "scheduled",
+      plannedTask: "",
+      reminder: "none",
     });
   };
 
@@ -153,6 +167,8 @@ export default function Scheduling() {
       startTime: s.startTime,
       endTime: s.endTime,
       status: s.status,
+      plannedTask: s.plannedTask || "",
+      reminder: s.reminder || "none",
     });
     setEditOpen(true);
   };
@@ -172,6 +188,8 @@ export default function Scheduling() {
               startTime: editFormData.startTime,
               endTime: editFormData.endTime,
               status: editFormData.status,
+              plannedTask: editFormData.plannedTask || "",
+              reminder: editFormData.reminder,
             }
       )
     );
@@ -281,6 +299,33 @@ export default function Scheduling() {
                     </select>
                   </div>
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Planned Task (per location)</label>
+                    <input
+                      value={formData.plannedTask}
+                      onChange={(e) => setFormData({ ...formData, plannedTask: e.target.value })}
+                      className="w-full rounded-md border px-3 py-2"
+                      placeholder="e.g., Deep cleaning"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Reminder</label>
+                    <select
+                      value={formData.reminder}
+                      onChange={(e) =>
+                        setFormData({ ...formData, reminder: e.target.value as NonNullable<ScheduleItem["reminder"]> })
+                      }
+                      className="w-full rounded-md border px-3 py-2"
+                    >
+                      <option value="none">None</option>
+                      <option value="30m">30 minutes</option>
+                      <option value="1h">1 hour</option>
+                      <option value="1d">1 day</option>
+                    </select>
+                  </div>
+                </div>
               </form>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setAddOpen(false)}>
@@ -322,6 +367,7 @@ export default function Scheduling() {
                     <TableHead>Location</TableHead>
                     <TableHead>Employee</TableHead>
                     <TableHead>Time</TableHead>
+                    <TableHead>Planned Task</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
@@ -340,6 +386,14 @@ export default function Scheduling() {
                       <TableCell>{s.employee}</TableCell>
                       <TableCell className="text-muted-foreground">
                         {s.startTime && s.endTime ? `${s.startTime} - ${s.endTime}` : "—"}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        <div className="min-w-[10rem]">
+                          <p className="truncate">{s.plannedTask || "—"}</p>
+                          {s.reminder && s.reminder !== "none" ? (
+                            <p className="text-xs text-muted-foreground">Reminder: {s.reminder}</p>
+                          ) : null}
+                        </div>
                       </TableCell>
                       <TableCell>
                         <Badge className={statusClasses[s.status]} variant="secondary">
@@ -447,6 +501,32 @@ export default function Scheduling() {
                     <option value="scheduled">Scheduled</option>
                     <option value="completed">Completed</option>
                     <option value="canceled">Canceled</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Planned Task (per location)</label>
+                  <input
+                    value={editFormData.plannedTask}
+                    onChange={(e) => setEditFormData({ ...editFormData, plannedTask: e.target.value })}
+                    className="w-full rounded-md border px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Reminder</label>
+                  <select
+                    value={editFormData.reminder}
+                    onChange={(e) =>
+                      setEditFormData({ ...editFormData, reminder: e.target.value as NonNullable<ScheduleItem["reminder"]> })
+                    }
+                    className="w-full rounded-md border px-3 py-2"
+                  >
+                    <option value="none">None</option>
+                    <option value="30m">30 minutes</option>
+                    <option value="1h">1 hour</option>
+                    <option value="1d">1 day</option>
                   </select>
                 </div>
               </div>

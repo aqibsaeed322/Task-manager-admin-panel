@@ -3,36 +3,10 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { getAuthState, setAuthState } from "@/lib/auth";
 
-const AUTH_STORAGE_KEY = "taskflow_auth";
-
-const DUMMY_CREDENTIALS: { username: string; password: string } = {
-  username: "admin",
-  password: "admin123",
-};
-
-type AuthState = {
-  isAuthenticated: boolean;
-  user?: {
-    name: string;
-    role: string;
-  };
-};
-
-function setAuthState(next: AuthState) {
-  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(next));
-}
-
-function isAuthenticated() {
-  const saved = localStorage.getItem(AUTH_STORAGE_KEY);
-  if (!saved) return false;
-  try {
-    const parsed = JSON.parse(saved) as { isAuthenticated?: boolean };
-    return Boolean(parsed?.isAuthenticated);
-  } catch {
-    return false;
-  }
-}
+const ADMIN_USERNAME = "admin";
+const ADMIN_PASSWORD = "admin123";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -44,14 +18,14 @@ export default function Login() {
   }, [location.state]);
 
   const [formData, setFormData] = useState<{ username: string; password: string }>({
-    username: DUMMY_CREDENTIALS.username,
-    password: DUMMY_CREDENTIALS.password,
+    username: ADMIN_USERNAME,
+    password: ADMIN_PASSWORD,
   });
 
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isAuthenticated()) {
+    if (getAuthState().isAuthenticated) {
       navigate("/", { replace: true });
     }
   }, [navigate]);
@@ -59,10 +33,7 @@ export default function Login() {
   const onLogin = () => {
     if (!formData.username || !formData.password) return;
 
-    if (
-      formData.username !== DUMMY_CREDENTIALS.username ||
-      formData.password !== DUMMY_CREDENTIALS.password
-    ) {
+    if (formData.username !== ADMIN_USERNAME || formData.password !== ADMIN_PASSWORD) {
       setError("Invalid username or password");
       return;
     }
@@ -73,7 +44,7 @@ export default function Login() {
       isAuthenticated: true,
       user: {
         name: formData.username,
-        role: "Administrator",
+        role: "admin",
       },
     });
 

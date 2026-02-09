@@ -51,6 +51,8 @@ interface Vehicle {
   lastInspection: string;
   nextInspection: string;
   assignedTo: string;
+  registrationFileName?: string;
+  insuranceFileName?: string;
 }
 
 const vehicles: Vehicle[] = [
@@ -66,6 +68,8 @@ const vehicles: Vehicle[] = [
     lastInspection: "2023-12-15",
     nextInspection: "2024-06-15",
     assignedTo: "John Doe",
+    registrationFileName: "registration_vh_001.pdf",
+    insuranceFileName: "insurance_vh_001.pdf",
   },
   {
     id: "VH-002",
@@ -79,6 +83,8 @@ const vehicles: Vehicle[] = [
     lastInspection: "2023-11-20",
     nextInspection: "2024-05-20",
     assignedTo: "Mike Johnson",
+    registrationFileName: "reg_vh_002.pdf",
+    insuranceFileName: "insurance_vh_002.pdf",
   },
   {
     id: "VH-003",
@@ -127,6 +133,21 @@ const statusClasses = {
   inactive: "bg-muted text-muted-foreground",
 };
 
+function parseISODate(date: string) {
+  if (!date) return null;
+  const d = new Date(date + "T00:00:00");
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function daysUntil(date: string) {
+  const d = parseISODate(date);
+  if (!d) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = d.getTime() - today.getTime();
+  return Math.ceil(diff / (1000 * 60 * 60 * 24));
+}
+
 const Vehicles = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [addVehicleOpen, setAddVehicleOpen] = useState(false);
@@ -156,6 +177,8 @@ const Vehicles = () => {
     lastInspection: "",
     nextInspection: "",
     assignedTo: "",
+    registrationFileName: "",
+    insuranceFileName: "",
   });
 
   const [editFormData, setEditFormData] = useState({
@@ -169,6 +192,8 @@ const Vehicles = () => {
     lastInspection: "",
     nextInspection: "",
     assignedTo: "",
+    registrationFileName: "",
+    insuranceFileName: "",
   });
 
   useEffect(() => {
@@ -190,6 +215,8 @@ const Vehicles = () => {
       lastInspection: formData.lastInspection,
       nextInspection: formData.nextInspection,
       assignedTo: formData.assignedTo || "-",
+      registrationFileName: formData.registrationFileName || "",
+      insuranceFileName: formData.insuranceFileName || "",
     };
 
     setVehiclesList((prev) => [newVehicle, ...prev]);
@@ -205,6 +232,8 @@ const Vehicles = () => {
       lastInspection: "",
       nextInspection: "",
       assignedTo: "",
+      registrationFileName: "",
+      insuranceFileName: "",
     });
   };
 
@@ -226,6 +255,8 @@ const Vehicles = () => {
       lastInspection: vehicle.lastInspection,
       nextInspection: vehicle.nextInspection,
       assignedTo: vehicle.assignedTo,
+      registrationFileName: vehicle.registrationFileName || "",
+      insuranceFileName: vehicle.insuranceFileName || "",
     });
     setEditVehicleOpen(true);
   };
@@ -250,6 +281,8 @@ const Vehicles = () => {
               lastInspection: editFormData.lastInspection,
               nextInspection: editFormData.nextInspection,
               assignedTo: editFormData.assignedTo || "-",
+              registrationFileName: editFormData.registrationFileName || "",
+              insuranceFileName: editFormData.insuranceFileName || "",
             }
       )
     );
@@ -283,6 +316,15 @@ const Vehicles = () => {
       );
     });
   }, [searchQuery, vehiclesList]);
+
+  const inspectionsDueCount = useMemo(() => {
+    const DUE_SOON_DAYS = 30;
+    return vehiclesList.filter((v) => {
+      const d = daysUntil(v.nextInspection);
+      if (d === null) return false;
+      return d <= DUE_SOON_DAYS;
+    }).length;
+  }, [vehiclesList]);
 
   return (
     <AdminLayout>
@@ -426,6 +468,29 @@ const Vehicles = () => {
                     />
                   </div>
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Registration (File Name)</label>
+                    <input
+                      type="text"
+                      value={formData.registrationFileName}
+                      onChange={(e) => setFormData({ ...formData, registrationFileName: e.target.value })}
+                      className="w-full rounded-md border px-3 py-2"
+                      placeholder="e.g., registration.pdf"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1">Insurance (File Name)</label>
+                    <input
+                      type="text"
+                      value={formData.insuranceFileName}
+                      onChange={(e) => setFormData({ ...formData, insuranceFileName: e.target.value })}
+                      className="w-full rounded-md border px-3 py-2"
+                      placeholder="e.g., insurance.pdf"
+                    />
+                  </div>
+                </div>
               </form>
 
               <DialogFooter>
@@ -494,7 +559,7 @@ const Vehicles = () => {
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Inspections Due</p>
-                  <p className="text-2xl font-bold">2</p>
+                  <p className="text-2xl font-bold">{inspectionsDueCount}</p>
                 </div>
               </div>
             </CardContent>
@@ -565,7 +630,28 @@ const Vehicles = () => {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-muted-foreground">
-                        {vehicle.nextInspection}
+                        <div className="flex flex-col items-end gap-1">
+                          <span>{vehicle.nextInspection}</span>
+                          {(() => {
+                            const d = daysUntil(vehicle.nextInspection);
+                            if (d === null) return null;
+                            if (d < 0) {
+                              return (
+                                <Badge variant="secondary" className="bg-destructive/10 text-destructive">
+                                  Overdue
+                                </Badge>
+                              );
+                            }
+                            if (d <= 30) {
+                              return (
+                                <Badge variant="secondary" className="bg-warning/10 text-warning">
+                                  Due Soon
+                                </Badge>
+                              );
+                            }
+                            return null;
+                          })()}
+                        </div>
                       </TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
@@ -650,6 +736,18 @@ const Vehicles = () => {
                 <div>
                   <label className="text-sm font-medium">Next Inspection</label>
                   <p className="mt-1 text-sm text-muted-foreground">{selectedVehicle.nextInspection || "—"}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Registration (File)</label>
+                  <p className="mt-1 text-sm text-muted-foreground break-all">
+                    {selectedVehicle.registrationFileName ? selectedVehicle.registrationFileName : "—"}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium">Insurance (File)</label>
+                  <p className="mt-1 text-sm text-muted-foreground break-all">
+                    {selectedVehicle.insuranceFileName ? selectedVehicle.insuranceFileName : "—"}
+                  </p>
                 </div>
               </div>
             </div>
@@ -774,6 +872,30 @@ const Vehicles = () => {
                     type="date"
                     value={editFormData.nextInspection}
                     onChange={(e) => setEditFormData({ ...editFormData, nextInspection: e.target.value })}
+                    className="w-full rounded-md border px-3 py-2"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">Registration (File Name)</label>
+                  <input
+                    type="text"
+                    value={editFormData.registrationFileName}
+                    onChange={(e) =>
+                      setEditFormData({ ...editFormData, registrationFileName: e.target.value })
+                    }
+                    className="w-full rounded-md border px-3 py-2"
+                    placeholder="e.g., registration.pdf"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Insurance (File Name)</label>
+                  <input
+                    type="text"
+                    value={editFormData.insuranceFileName}
+                    onChange={(e) => setEditFormData({ ...editFormData, insuranceFileName: e.target.value })}
                     className="w-full rounded-md border px-3 py-2"
                   />
                 </div>

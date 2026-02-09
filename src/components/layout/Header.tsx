@@ -2,6 +2,7 @@ import { Bell, Menu, Search, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useNavigate } from "react-router-dom";
+import { clearAuthState } from "@/lib/auth";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,8 +13,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-
-const AUTH_STORAGE_KEY = "taskflow_auth";
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -103,7 +102,7 @@ export function Header({ onMenuClick }: HeaderProps) {
             <DropdownMenuItem
               className="text-destructive"
               onClick={() => {
-                localStorage.removeItem(AUTH_STORAGE_KEY);
+                clearAuthState();
                 navigate("/login", { replace: true });
               }}
             >

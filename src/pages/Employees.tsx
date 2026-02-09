@@ -55,6 +55,7 @@ interface Employee {
   phone: string;
   role: string;
   department: string;
+  company?: string;
   status: "active" | "inactive" | "on-leave";
   payRate: string;
   hireDate: string;
@@ -170,6 +171,8 @@ const Employees = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [departmentFilter, setDepartmentFilter] = useState("all");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [companyFilter, setCompanyFilter] = useState("all");
   const [addEmployeeOpen, setAddEmployeeOpen] = useState(false);
   const [employeesList, setEmployeesList] = useState<Employee[]>(() => {
     const saved = localStorage.getItem("employees");
@@ -188,6 +191,7 @@ const Employees = () => {
     phone: "",
     role: "",
     department: "",
+    company: "",
     status: "active" as Employee["status"],
     payRate: "",
     hireDate: "",
@@ -205,6 +209,7 @@ const Employees = () => {
     phone: "",
     role: "",
     department: "",
+    company: "",
     status: "active" as Employee["status"],
     payRate: "",
     hireDate: "",
@@ -233,6 +238,7 @@ const Employees = () => {
         phone: formData.phone,
         role: formData.role,
         department: formData.department,
+        company: formData.company || "",
         status: formData.status,
         payRate: formData.payRate,
         hireDate: formData.hireDate,
@@ -247,6 +253,7 @@ const Employees = () => {
         phone: "",
         role: "",
         department: "",
+        company: "",
         status: "active",
         payRate: "",
         hireDate: "",
@@ -258,6 +265,9 @@ const Employees = () => {
     () => [...new Set(employeesList.map((e) => e.department))],
     [employeesList]
   );
+
+  const roles = useMemo(() => [...new Set(employeesList.map((e) => e.role))], [employeesList]);
+  const companies = useMemo(() => [...new Set(employeesList.map((e) => e.company).filter(Boolean))] as string[], [employeesList]);
 
   const handleViewProfile = (employee: Employee) => {
     setSelectedEmployee(employee);
@@ -272,6 +282,7 @@ const Employees = () => {
       phone: employee.phone,
       role: employee.role,
       department: employee.department,
+      company: employee.company || "",
       status: employee.status,
       payRate: employee.payRate,
       hireDate: employee.hireDate,
@@ -300,6 +311,7 @@ const Employees = () => {
               phone: editFormData.phone,
               role: editFormData.role,
               department: editFormData.department,
+              company: editFormData.company || "",
               status: editFormData.status,
               payRate: editFormData.payRate,
               hireDate: editFormData.hireDate,
@@ -363,7 +375,9 @@ const Employees = () => {
     const matchesStatus = statusFilter === "all" || employee.status === statusFilter;
     const matchesDepartment =
       departmentFilter === "all" || employee.department === departmentFilter;
-    return matchesSearch && matchesStatus && matchesDepartment;
+    const matchesRole = roleFilter === "all" || employee.role === roleFilter;
+    const matchesCompany = companyFilter === "all" || (employee.company || "") === companyFilter;
+    return matchesSearch && matchesStatus && matchesDepartment && matchesRole && matchesCompany;
   });
 
   return (
@@ -437,6 +451,17 @@ const Employees = () => {
                       required
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-1">Company</label>
+                  <input
+                    type="text"
+                    value={formData.company}
+                    onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                    placeholder="e.g., TaskFlow"
+                    className="w-full rounded-md border px-3 py-2"
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -545,6 +570,34 @@ const Employees = () => {
                   {departments.map((dept) => (
                     <SelectItem key={dept} value={dept}>
                       {dept}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={roleFilter} onValueChange={setRoleFilter}>
+                <SelectTrigger className="w-full sm:w-48">
+                  <SelectValue placeholder="Role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Roles</SelectItem>
+                  {roles.map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {r}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={companyFilter} onValueChange={setCompanyFilter}>
+                <SelectTrigger className="w-full sm:w-48">
+                  <SelectValue placeholder="Company" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Companies</SelectItem>
+                  {companies.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -785,6 +838,18 @@ const Employees = () => {
                     required
                   />
                 </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Company</label>
+                  <input
+                    type="text"
+                    value={editFormData.company}
+                    onChange={(e) => setEditFormData({ ...editFormData, company: e.target.value })}
+                    className="w-full rounded-md border px-3 py-2"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-1">Pay Rate</label>
                   <input

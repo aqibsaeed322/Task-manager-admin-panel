@@ -31,6 +31,24 @@ interface NotificationItem {
 }
 
 const MESSAGING_STORAGE_KEY = "notifications";
+const CHAT_SETTINGS_KEY = "taskflow_chat_settings";
+
+type ChatSettings = {
+  chatEnabled: boolean;
+};
+
+function loadChatSettings(): ChatSettings {
+  const saved = localStorage.getItem(CHAT_SETTINGS_KEY);
+  if (!saved) return { chatEnabled: true };
+  try {
+    const parsed = JSON.parse(saved) as Partial<ChatSettings>;
+    return {
+      chatEnabled: parsed.chatEnabled ?? true,
+    };
+  } catch {
+    return { chatEnabled: true };
+  }
+}
 
 const seedNotifications: NotificationItem[] = [
   {
@@ -45,6 +63,7 @@ const seedNotifications: NotificationItem[] = [
 export default function Messaging() {
   const [searchQuery, setSearchQuery] = useState("");
   const [addOpen, setAddOpen] = useState(false);
+  const [chatSettings, setChatSettings] = useState<ChatSettings>(() => loadChatSettings());
 
   const [items, setItems] = useState<NotificationItem[]>(() => {
     const saved = localStorage.getItem(MESSAGING_STORAGE_KEY);
@@ -67,6 +86,10 @@ export default function Messaging() {
   useEffect(() => {
     localStorage.setItem(MESSAGING_STORAGE_KEY, JSON.stringify(items));
   }, [items]);
+
+  useEffect(() => {
+    localStorage.setItem(CHAT_SETTINGS_KEY, JSON.stringify(chatSettings));
+  }, [chatSettings]);
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -165,6 +188,34 @@ export default function Messaging() {
             </DialogContent>
           </Dialog>
         </div>
+
+        <Card className="shadow-soft">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold">Chat</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between rounded-md border p-3">
+              <div>
+                <p className="text-sm font-medium">Enable Chat</p>
+                <p className="text-xs text-muted-foreground">UI-only toggle for now</p>
+              </div>
+              <button
+                onClick={() => setChatSettings({ chatEnabled: !chatSettings.chatEnabled })}
+                className={
+                  "h-8 w-14 rounded-full transition-colors flex items-center px-1 " +
+                  (chatSettings.chatEnabled ? "bg-accent" : "bg-muted")
+                }
+              >
+                <span
+                  className={
+                    "h-6 w-6 rounded-full bg-background shadow transition-transform " +
+                    (chatSettings.chatEnabled ? "translate-x-6" : "translate-x-0")
+                  }
+                />
+              </button>
+            </div>
+          </CardContent>
+        </Card>
 
         <Card className="shadow-soft">
           <CardContent className="pt-6">
